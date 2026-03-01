@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Campus Hub v2.0</title>
+    <style>
+        :root {
+            --primary: #003366;
+            --secondary: #007bff;
+            --success: #28a745;
+            --danger: #dc3545;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background-color: #eef2f7; color: var(--dark); }
+        .hidden { display: none !important; }
+
+        /* --- LOGIN PAGE --- */
+        .auth-screen {
+            height: 100vh; display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+        .login-box {
+            background: white; padding: 40px; border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2); width: 400px; text-align: center;
+        }
+        select, input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
+        .btn-login { background: var(--primary); color: white; border: none; padding: 14px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; }
+        .btn-login:hover { background: var(--secondary); }
+
+        /* --- DASHBOARD --- */
+        .navbar { background: var(--primary); color: white; padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .role-badge { background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 20px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; padding: 40px 8%; max-width: 1300px; margin: auto; }
+        .card { background: white; padding: 30px; border-radius: 15px; text-align: center; cursor: pointer; transition: 0.3s; border-bottom: 4px solid #ddd; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .card:hover { transform: translateY(-8px); box-shadow: 0 12px 20px rgba(0,0,0,0.1); border-color: var(--secondary); }
+        .card h3 { margin: 15px 0 10px 0; color: var(--primary); }
+        .card p { color: var(--gray); font-size: 14px; }
+
+        /* --- MODAL SYSTEM (FULL PAGES) --- */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+        .modal-content { background: white; width: 100%; max-width: 700px; max-height: 90vh; border-radius: 15px; position: relative; overflow-y: auto; padding: 30px; animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .close-btn { position: absolute; top: 20px; right: 25px; font-size: 28px; cursor: pointer; color: var(--gray); }
+        
+        /* --- FEATURE SPECIFIC STYLES --- */
+        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid #eee; }
+        .map-box { width: 100%; height: 350px; background: #dfe6e9; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed var(--gray); }
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        textarea { width: 100%; height: 100px; padding: 10px; border-radius: 8px; border: 1px solid #ddd; resize: none; }
+        .event-card { background: #f0f7ff; padding: 15px; border-left: 5px solid var(--secondary); margin-bottom: 15px; border-radius: 5px; }
+        .btn-action { background: var(--secondary); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="auth-screen">
+        <div class="login-box">
+            <h2>Campus Hub Login</h2>
+            <select id="user-role">
+                <option value="student">Student Account</option>
+                <option value="faculty">Faculty Account</option>
+                <option value="admin">Admin Portal</option>
+            </select>
+            <input type="email" id="email" placeholder="University Email ID" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button class="btn-login" onclick="handleLogin()">Enter Dashboard</button>
+        </div>
+    </div>
+
+    <div id="dashboard" class="hidden">
+        <nav class="navbar">
+            <div>
+                <h2 style="margin:0; display:inline-block; margin-right:15px;">Smart Campus</h2>
+                <span id="display-role" class="role-badge"></span>
+            </div>
+            <div id="cart-nav" style="cursor:pointer" onclick="openModal('cart-modal')">
+                🛒 My Cart (<span id="cart-count">0</span>)
+            </div>
+        </nav>
+
+        <div class="grid">
+            <div class="card" onclick="openModal('events-modal')"><h3>📅 Events</h3><p>Upcoming seminars & notices</p></div>
+            <div class="card" onclick="openModal('map-modal')"><h3>📍 Campus Map</h3><p>Find blocks and departments</p></div>
+            <div class="card role-student role-faculty" onclick="openModal('canteen-modal')"><h3>🍱 Canteen</h3><p>View menu & order online</p></div>
+            <div class="card role-student" onclick="openModal('issue-modal')"><h3>🛠️ Report Issue</h3><p>Maintenance & technical help</p></div>
+            <div class="card role-student" onclick="openModal('lost-modal')"><h3>🔍 Lost & Found</h3><p>Report recovered items</p></div>
+        </div>
+
+        <center><button onclick="location.reload()" style="background:none; border:none; color:gray; cursor:pointer; margin: 40px 0;">Sign Out</button></center>
+    </div>
+
+    <div id="events-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('events-modal')">&times;</span>
+            <h2>University Notice Board</h2>
+            <div class="event-card">
+                <h4>🚀 Annual Tech Symposium</h4>
+                <p>Location: Main Auditorium | Date: March 15, 2026</p>
+                <small>Guest Speaker: CTO of Google Cloud</small>
+            </div>
+            <div class="event-card">
+                <h4>🏀 Inter-College Basketball</h4>
+                <p>Location: Sports Complex | Date: Tomorrow, 10:00 AM</p>
+            </div>
+            <div class="event-card">
+                <h4>⚠️ Library Maintenance</h4>
+                <p>The Digital Wing will be closed for server updates this Sunday.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="map-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('map-modal')">&times;</span>
+            <h2>Interactive Campus Map</h2>
+            <div class="map-box">
+                <p>📍 <strong>GPS ACTIVE</strong></p>
+                <p>Main Block (North) | Engineering Wing (East) | Hostel (South)</p>
+                <p style="font-size: 12px; color: #666;">[ Image / Google Maps API Placeholder ]</p>
+            </div>
+            <div style="margin-top: 20px;">
+                <button class="btn-action" onclick="alert('Searching for Labs...')">Locate Labs</button>
+                <button class="btn-action" onclick="alert('Searching for ATM...')">Find ATM</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="canteen-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('canteen-modal')">&times;</span>
+            <h2>Campus Canteen Menu</h2>
+            <p>Fresh meals available today:</p>
+            <div class="item-row">
+                <div><strong>🍔 Classic Veg Burger</strong><br><small>$5.00</small></div>
+                <button class="btn-action" onclick="addToCart('Veg Burger', 5)">Add to Cart</button>
+            </div>
+            <div class="item-row">
+                <div><strong>🍕 Personal Pizza</strong><br><small>$8.50</small></div>
+                <button class="btn-action" onclick="addToCart('Pizza', 8.5)">Add to Cart</button>
+            </div>
+            <div class="item-row">
+                <div><strong>🥤 Iced Americano</strong><br><small>$3.00</small></div>
+                <button class="btn-action" onclick="addToCart('Iced Coffee', 3)">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="issue-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('issue-modal')">&times;</span>
+            <h2>Maintenance Report</h2>
+            <div class="form-group">
+                <label>Type of Issue</label>
+                <select><option>Electrical</option><option>Plumbing</option><option>IT/Internet</option><option>Other</option></select>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="issue-desc" placeholder="Explain the problem (e.g., Wi-Fi not working in Hall B)"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Attach Evidence (Photos/Docs)</label>
+                <input type="file" multiple>
+            </div>
+            <button class="btn-login" onclick="submitFeature('Report Submitted! Maintenance team notified.')">Submit Ticket</button>
+        </div>
+    </div>
+
+    <div id="lost-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('lost-modal')">&times;</span>
+            <h2>Report Found Item</h2>
+            <div class="form-group">
+                <label>Item Name</label>
+                <input type="text" placeholder="e.g., Blue Wallet, Car Keys">
+            </div>
+            <div class="form-group">
+                <label>Item Description</label>
+                <textarea placeholder="Mention colors, brand, or unique marks"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Upload Photo</label>
+                <input type="file" accept="image/*">
+            </div>
+            <div class="form-group">
+                <label>Your Contact Number</label>
+                <input type="tel" placeholder="+1 234 567 890">
+            </div>
+            <button class="btn-login" onclick="submitFeature('Item Posted! Thank you for your honesty.')">Post Item</button>
+        </div>
+    </div>
+
+    <div id="cart-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('cart-modal')">&times;</span>
+            <h2>Your Shopping Cart</h2>
+            <div id="cart-items-list"></div>
+            <hr>
+            <div style="text-align: right;">
+                <h3>Total: $<span id="cart-total-price">0.00</span></h3>
+                <button class="btn-login" style="width: auto; padding: 10px 40px;" onclick="alert('Processing Payment...')">Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cart = [];
+
+        function handleLogin() {
+            const email = document.getElementById('email').value;
+            const role = document.getElementById('user-role').value;
+            if(email.includes('@')) {
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+                document.getElementById('display-role').innerText = role;
+                filterCards(role);
+            } else {
+                alert("Please enter a valid university email.");
+            }
+        }
+
+        function filterCards(role) {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                const isStudent = card.classList.contains('role-student');
+                const isFaculty = card.classList.contains('role-faculty');
+                
+                if (!isStudent && !isFaculty) card.style.display = "block"; // Common cards
+                else if (role === 'student' && isStudent) card.style.display = "block";
+                else if (role === 'faculty' && isFaculty) card.style.display = "block";
+                else if (role === 'admin') card.style.display = "block"; // Admin see all
+                else card.style.display = "none";
+            });
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function addToCart(name, price) {
+            cart.push({name, price});
+            document.getElementById('cart-count').innerText = cart.length;
+            updateCartUI();
+            alert(name + " added!");
+        }
+
+        function updateCartUI() {
+            const list = document.getElementById('cart-items-list');
+            const totalDisplay = document.getElementById('cart-total-price');
+            list.innerHTML = "";
+            let total = 0;
+            cart.forEach(item => {
+                total += item.price;
+                list.innerHTML += `<div class="item-row"><span>${item.name}</span><span>$${item.price.toFixed(2)}</span></div>`;
+            });
+            totalDisplay.innerText = total.toFixed(2);
+        }
+
+        function submitFeature(msg) {
+            alert(msg);
+            // Close all modals after submission
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(m => m.classList.add('hidden'));
+        }
+    </script>
+</body>
+</html>
